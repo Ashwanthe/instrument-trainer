@@ -1,0 +1,35 @@
+name: Bug report
+description: Something fails, crashes or sounds clearly wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you ran, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command output
+      description: The full command and its output, including any error.
+      render: shell
+  - type: textarea
+    id: info
+    attributes:
+      label: Dataset or model info
+      description: Output of `instrument-trainer info <dataset or run folder>`, if relevant.
+      render: json
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, PyTorch version, and CPU, CUDA or MPS.
+    validations:
+      required: true
+  - type: textarea
+    id: recordings
+    attributes:
+      label: About the recordings
+      description: Instrument, total length, and how it was recorded. Please do not attach audio you do not have the right to share.
