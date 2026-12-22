@@ -23,7 +23,7 @@ def test_prepare_writes_a_usable_dataset(recordings, tmp_path):
     manifest = prepare_dataset(recordings, tmp_path / "dataset")
 
     assert len(manifest["recordings"]) == 3
-    assert {item["source"].split("/")[-1] for item in manifest["skipped"]} == {
+    assert {item["source"] for item in manifest["skipped"]} == {
         "broken.wav",
         "silent.wav",
     }

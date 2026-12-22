@@ -51,12 +51,12 @@ def prepare_dataset(
         try:
             audio = load_audio(path, sample_rate)
         except Exception as error:  # unreadable or corrupt upload: report it, keep going
-            skipped.append({"source": str(path), "reason": str(error)})
+            skipped.append({"source": path.name, "reason": str(error)})
             progress(f"skipped {path.name}: {error}")
             continue
         audio = trim_silence(audio, sample_rate)
         if audio.size < sample_rate // 4:
-            skipped.append({"source": str(path), "reason": "silent or shorter than 0.25 s"})
+            skipped.append({"source": path.name, "reason": "silent or shorter than 0.25 s"})
             progress(f"skipped {path.name}: silent or too short")
             continue
         if normalize:
