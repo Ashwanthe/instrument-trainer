@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from tqdm import trange
 
 from instrument_trainer.dataset import WindowSampler, load_manifest
 from instrument_trainer.model import InstrumentModel, ModelConfig, MultiScaleSpectralLoss
@@ -112,6 +113,8 @@ def train(
         step = int(checkpoint["step"])
         sampler.rng = np.random.default_rng(train_config.seed + step)
         progress(f"resuming from step {step}")
+    else:
+        checkpoint = {"step": 0}
 
     def payload() -> dict:
         return {
@@ -126,11 +129,12 @@ def train(
 
     criterion = MultiScaleSpectralLoss()
     model.train()
-    first_loss = last_loss = None
+    first_loss = last_loss = 0
     recent: list[float] = []
     started = time.time()
+    pbar = trange(train_config.steps, desc="Training", unit="step")
     with open(run_dir / LOG_NAME, "a") as log:
-        while step < train_config.steps:
+        for step in pbar:
             audio, f0, loudness = (
                 torch.from_numpy(array).to(torch_device)
                 for array in sampler.batch(train_config.batch_size)
@@ -146,17 +150,20 @@ def train(
 
             value = float(loss.item())
             recent.append(value)
-            if first_loss is None:
+            if first_loss == 0:
                 first_loss = value
             if step % train_config.log_every == 0 or step == train_config.steps:
                 last_loss = float(np.mean(recent))
                 recent.clear()
                 log.write(json.dumps({"step": step, "loss": round(last_loss, 5)}) + "\n")
                 log.flush()
-                progress(f"step {step}/{train_config.steps}  loss {last_loss:.4f}")
+                # progress(f"step {step}/{train_config.steps}  loss {last_loss:.4f}")
             if step % train_config.checkpoint_every == 0:
                 save_checkpoint(checkpoint_path, payload())
+                checkpoint["step"] = step
+                progress(f"\nCheckpoint saved at step {step}.")
 
+            pbar.set_postfix(loss=last_loss, checkpoint=checkpoint["step"])
     save_checkpoint(checkpoint_path, payload())
     return {
         "checkpoint": str(checkpoint_path),
